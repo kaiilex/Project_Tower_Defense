@@ -4,5 +4,6 @@ public enum TypeCase
     Constructible,
     Chemin,
     Depart,
-    Base
+    Base,
+    Rien
 }
