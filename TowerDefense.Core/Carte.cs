@@ -62,4 +62,62 @@ public class Carte
         }
         throw new InvalidOperationException("La carte ne contient pas de départ."); //obligatoire sinon compil imposs
     }
+    public List<Case> ConstruireTrajet()
+    {
+        Case caseCourante = TrouverDepart();
+        List<Case> trajet = new List<Case>();
+        trajet.Add(caseCourante);
+
+        (int Ligne, int Colonne)[] decalages = { (-1, 0), (1, 0), (0, -1), (0, 1) };
+
+        while (caseCourante.TypeDeCase != TypeCase.Base)
+        {
+            var (ligne, colonne)=caseCourante.Position;
+            Case? prochaineCase = null;         //? -> une case ou null
+
+            foreach (var (decalageLigne,decalageColonne)in decalages)
+            {
+                int ligneVoisine = ligne + decalageLigne;
+                int colonneVoisine = colonne + decalageColonne;
+
+                if (ligneVoisine < 0 || ligneVoisine >= _cases.GetLength(0)
+                || colonneVoisine < 0 || colonneVoisine >= _cases.GetLength(1))
+                {
+                    continue;       //case pas dans la carte on regarde la case autour suivante
+                }
+
+                Case voisine = ObtenirCase(ligneVoisine, colonneVoisine);
+
+                bool estSurTrajet = voisine.TypeDeCase == TypeCase.Chemin
+                || voisine.TypeDeCase == TypeCase.Base;
+                
+                if (!estSurTrajet || trajet.Contains(voisine))
+                {
+                    continue;
+                }
+
+                if (prochaineCase is not null)
+                {
+                    throw new InvalidOperationException(
+                       $"Le trajet se divise à la case {caseCourante.Position}.");
+                }
+
+                prochaineCase = voisine;
+            }
+
+            if (prochaineCase is null)
+            {
+                throw new InvalidOperationException(
+                    $"Le trajet s'arrête à la case {caseCourante.Position} avant d'atteindre la base.");
+            }
+
+            trajet.Add(prochaineCase);
+            caseCourante = prochaineCase;
+        
+        }
+        return trajet;
+            
+        
+    }
+
 }
