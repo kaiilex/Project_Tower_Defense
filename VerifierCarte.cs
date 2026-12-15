@@ -18,3 +18,19 @@ foreach (Case caseDuTrajet in trajet)
 {
     Console.WriteLine($"{caseDuTrajet.Position} - {caseDuTrajet.TypeDeCase}");
 }
+
+Ennemi ennemi = new Ennemi(2.0, 5);
+ennemi.Avancer(0.5);
+
+int indiceCase = (int)ennemi.Progression;
+Case caseEnnemi = trajet[indiceCase];
+
+Console.WriteLine($"Position de l'ennemi : {caseEnnemi.Position}");
+
+
+Partie partie = new Partie(carte, 10);
+
+Console.WriteLine(partie.EnnemiAtteintBase(ennemi)); // False
+
+ennemi.Avancer(3.2);
+Console.WriteLine(partie.EnnemiAtteintBase(ennemi)); // True
