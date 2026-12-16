@@ -25,6 +25,7 @@ public class Tour
     // Le niveau 2 ajoute 3 dégâts aux tours qui en infligent.
     public virtual int DegatsParTir => _degatsDeBase + 3 * (Niveau - 1);
     public double IntervalleEntreTirs => _secondesEntreTirs;
+    public IStrategieCiblage StrategieCiblage { get; internal set; } = new CiblagePlusAvance();
 
     // Partie appelle cette méthode après avoir vérifié que l'amélioration est possible.
     internal void PasserAuNiveauMaximum()

@@ -10,11 +10,31 @@ public class Ennemi
     private double _secondesDeRalentissement;
     private int _degatsALaBase;
 
+    public TypeEnnemi Type { get; } = TypeEnnemi.Normal;
+
     public Ennemi(double vitesse, int vieInit, int degatsALaBase = 3)
     {
         _vitesse=vitesse;
         _vie = vieInit;
         _degatsALaBase = degatsALaBase;
+    }
+
+    // Le type fixe la vitesse. Les PV sont choisis dans le fichier des vagues.
+    public Ennemi(TypeEnnemi typeChoisi, int vieInit)
+        : this(ObtenirVitesseDuType(typeChoisi), vieInit)
+    {
+        Type = typeChoisi;
+    }
+
+    private static double ObtenirVitesseDuType(TypeEnnemi typeChoisi)
+    {
+        return typeChoisi switch
+        {
+            TypeEnnemi.Normal => 1.0,
+            TypeEnnemi.Rapide => 2.0,
+            TypeEnnemi.Resistant => 0.5,
+            _ => throw new ArgumentOutOfRangeException(nameof(typeChoisi))
+        };
     }
 
     
