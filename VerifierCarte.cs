@@ -32,5 +32,5 @@ Partie partie = new Partie(carte, 10);
 
 Console.WriteLine(partie.EnnemiAtteintBase(ennemi)); // False
 
-ennemi.Avancer(3.2);
+ennemi.Avancer(4.0); // Il avance de 8 cases et sa progression atteint 9.
 Console.WriteLine(partie.EnnemiAtteintBase(ennemi)); // True

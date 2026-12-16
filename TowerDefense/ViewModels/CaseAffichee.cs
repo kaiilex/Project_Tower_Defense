@@ -11,6 +11,8 @@ public partial class CaseAffichee : ViewModelBase
 
     [ObservableProperty]
     public partial bool AfficherEnnemi { get; set; }
+    [ObservableProperty]
+    public partial bool AfficherTour { get; set; }
 
     public CaseAffichee(Case caseAMontrer)
     {

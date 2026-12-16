@@ -1,7 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TowerDefense.ViewModels"
-        xmlns:core="using:TowerDefense.Core"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -10,14 +9,13 @@
         Icon="/Assets/avalonia-logo.ico"
         Title="TowerDefense">
 
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
-
     <StackPanel Margin="16" Spacing="10">
-        <TextBlock Text="{Binding Greeting}" />
+        <TextBlock Text="{Binding VieBase, StringFormat='Vie de la base : {0} PV'}" />
+        <StackPanel Orientation="Horizontal" Spacing="16">
+            <TextBlock Text="{Binding OrDuJoueur, StringFormat='Or : {0} pièces'}" />
+            <TextBlock Text="{Binding PrixTourSimple, StringFormat='Tour simple : {0} pièces'}" />
+        </StackPanel>
+        <TextBlock Text="{Binding MessageConstruction}" />
 
         <ItemsControl ItemsSource="{Binding CasesAffichees}">
             <ItemsControl.ItemsPanel>
@@ -29,15 +27,20 @@
 
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:CaseAffichee">
-                    <Border Margin="2" Padding="6" MinHeight="44"
+                    <Button Click="SurClicCase" Margin="2" Padding="6" MinHeight="44"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                             BorderBrush="Gray" BorderThickness="1">
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                             <TextBlock Text="{Binding TypeDeCase}" HorizontalAlignment="Center" />
                             <TextBlock Text="●" Foreground="OrangeRed"
                                        HorizontalAlignment="Center"
                                        IsVisible="{Binding AfficherEnnemi}" />
+                            <TextBlock Text="▲" Foreground="DodgerBlue"
+                                       HorizontalAlignment="Center"
+                                       IsVisible="{Binding AfficherTour}" />
                         </StackPanel>
-                    </Border>
+                    </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

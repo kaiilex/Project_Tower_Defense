@@ -2,41 +2,109 @@ namespace TowerDefense.Core;
 
 public class Partie
 {
-    private readonly List<Ennemi> _ennemisVivants = new List<Ennemi>();
+    public const int PrixTourSimple = 25;
+
+    private readonly Carte _carte;
+    private readonly List<Ennemi> _ennemis = new List<Ennemi>();
     private readonly List<Case> _trajet;
+    private readonly List<Tour> _toursInstallees = new List<Tour>();
+    private double _tempsDeJeu;
     private int _vieBase;
+    private int _orDuJoueur = 100;
+
     public int VieBase => _vieBase;
-    public int NombreEnnemis => _ennemisVivants.Count;
-    public IReadOnlyList<Ennemi> EnnemisPresents => _ennemisVivants;
+    public int OrDuJoueur => _orDuJoueur;
+    public IReadOnlyList<Ennemi> Ennemis => _ennemis;
+    public IReadOnlyList<Tour> ToursInstallees => _toursInstallees;
 
     public Partie(Carte carte, int vieBase)
     {
+        _carte = carte;
         _trajet = carte.ConstruireTrajet();
         _vieBase = vieBase;
     }
 
+    public void AjouterEnnemi(Ennemi ennemi)
+    {
+        _ennemis.Add(ennemi);
+    }
+
+    // Vérifie si le joueur peut construire ici et renvoie le résultat de la tentative.
+    public ResultatConstruction EssayerConstruireTour(int ligne, int colonne)
+    {
+        if (ligne < 0 || ligne >= _carte.NombreLignes ||
+            colonne < 0 || colonne >= _carte.NombreColonnes)
+        {
+            return ResultatConstruction.EmplacementInvalide;
+        }
+
+        Case emplacement = _carte.ObtenirCase(ligne, colonne);
+        if (emplacement.TypeDeCase != TypeCase.Constructible)
+        {
+            return ResultatConstruction.EmplacementInvalide;
+        }
+
+        foreach (Tour tour in _toursInstallees)
+        {
+            if (tour.CaseOccupee == emplacement)
+            {
+                return ResultatConstruction.CaseOccupee;
+            }
+        }
+
+        if (_orDuJoueur < PrixTourSimple)
+        {
+            return ResultatConstruction.OrInsuffisant;
+        }
+
+        // Toutes les vérifications ont réussi. On ajoute la tour, puis on la paie.
+        Tour nouvelleTour = new Tour(emplacement, portee: 2.0, degats: 5, intervalleEntreTirs: 1.0);
+        _toursInstallees.Add(nouvelleTour);
+        _orDuJoueur -= PrixTourSimple;
+        return ResultatConstruction.Reussie;
+    }
+
+    // À chaque appel du minuteur, les ennemis avancent, les tours tirent et les ennemis éliminés sont retirés.
     public void MettreAJour(double secondesEcoulees)
     {
-        for (int indiceDansLaListe = _ennemisVivants.Count - 1;
-            indiceDansLaListe >= 0;
-            indiceDansLaListe--)
+        _tempsDeJeu += secondesEcoulees;
+        FaireAvancerLesEnnemis(secondesEcoulees);
+        FaireTirerLesTours();
+        _ennemis.RemoveAll(ennemi => ennemi.VieActuel == 0);
+    }
+
+    private void FaireAvancerLesEnnemis(double secondesEcoulees)
+    {
+        // On part de la fin pour pouvoir retirer un ennemi sans décaler ceux qu'il reste à parcourir.
+        for (int indice = _ennemis.Count - 1; indice >= 0; indice--)
         {
-            Ennemi adversaireEnCours = _ennemisVivants[indiceDansLaListe];
-            adversaireEnCours.Avancer(secondesEcoulees);
+            Ennemi ennemi = _ennemis[indice];
+            ennemi.Avancer(secondesEcoulees);
 
-            if (EnnemiAtteintBase(adversaireEnCours))
+            if (EnnemiAtteintBase(ennemi))
             {
-                int vieApresImpact = _vieBase - adversaireEnCours.DegatsALaBase;
+                int vieApresImpact = _vieBase - ennemi.DegatsALaBase;
                 _vieBase = Math.Max(0, vieApresImpact);
-
-                _ennemisVivants.RemoveAt(indiceDansLaListe);
+                _ennemis.RemoveAt(indice);
             }
         }
     }
 
-    public void AjouterEnnemi(Ennemi nouvelEnnemi)
+    private void FaireTirerLesTours()
     {
-        _ennemisVivants.Add(nouvelEnnemi);
+        foreach (Tour tour in _toursInstallees)
+        {
+            foreach (Ennemi ennemi in _ennemis)
+            {
+                var positionCible = ObtenirPositionEnnemi(ennemi);
+
+                if (tour.EssayerTirer(ennemi, positionCible, _tempsDeJeu))
+                {
+                    // La tour a tiré. On peut passer à la tour suivante.
+                    break;
+                }
+            }
+        }
     }
 
     public bool EnnemiAtteintBase(Ennemi ennemi)
@@ -44,13 +112,31 @@ public class Partie
         return ennemi.Progression >= _trajet.Count - 1;
     }
 
-    public Case ObtenirCaseEnnemi(Ennemi adversaire)
+    // Renvoie la case de la grille sur laquelle afficher le point de l'ennemi.
+    public Case ObtenirCaseEnnemi(Ennemi ennemi)
     {
-        int indiceDuTrajet = (int)adversaire.Progression;
+        int indiceDuTrajet = (int)ennemi.Progression;
         int indiceValide = Math.Clamp(indiceDuTrajet, 0, _trajet.Count - 1);
 
         return _trajet[indiceValide];
     }
 
+    // Calcule la position entre deux cases pour que la tour puisse mesurer sa distance à l'ennemi.
+    public (double Ligne, double Colonne) ObtenirPositionEnnemi(Ennemi ennemi)
+    {
+        int dernierIndice = _trajet.Count - 1;
+        double progressionSurTrajet = Math.Clamp(ennemi.Progression, 0.0, dernierIndice);
 
+        int indiceActuel = (int)progressionSurTrajet;
+        int indiceSuivant = Math.Min(indiceActuel + 1, dernierIndice);
+        double fractionParcourue = progressionSurTrajet - indiceActuel;
+
+        var (ligneActuelle, colonneActuelle) = _trajet[indiceActuel].Position;
+        var (ligneSuivante, colonneSuivante) = _trajet[indiceSuivant].Position;
+
+        double ligneReelle = ligneActuelle + (ligneSuivante - ligneActuelle) * fractionParcourue;
+        double colonneReelle = colonneActuelle + (colonneSuivante - colonneActuelle) * fractionParcourue;
+
+        return (ligneReelle, colonneReelle);
+    }
 }

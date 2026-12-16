@@ -25,24 +25,13 @@ public partial class App : Application
         {
             string cheminCarte = Path.Combine(AppContext.BaseDirectory, "carte.txt");
             Carte carteChargee = Carte.ChargerDepuisFichier(cheminCarte);
-
-            MainViewModel viewModel = new MainViewModel
-            {
-                Greeting = $"Départ en {carteChargee.TrouverDepart().Position}"
-            };
-
-            viewModel.PreparerGrille(carteChargee);
-            Partie partieEnCours = new Partie(carteChargee, 10);
-
-            partieEnCours.AjouterEnnemi(new Ennemi(2.0, 5));
-            viewModel.AfficherEnnemis(partieEnCours);
-
+            MainViewModel viewModel = new MainViewModel(carteChargee);
 
             desktop.MainWindow = new MainWindow
             {
                 DataContext = viewModel
             };
-            
+
             Stopwatch chronometre = Stopwatch.StartNew();
 
             DispatcherTimer minuteurDuJeu = new DispatcherTimer
@@ -55,14 +44,7 @@ public partial class App : Application
                 double secondesEcoulees = chronometre.Elapsed.TotalSeconds;
                 chronometre.Restart();
 
-                partieEnCours.MettreAJour(secondesEcoulees);
-                viewModel.AfficherEnnemis(partieEnCours);
-                viewModel.Greeting = $"Vie de la base : {partieEnCours.VieBase} PV";
-
-                if (partieEnCours.NombreEnnemis == 0)
-                {
-                    minuteurDuJeu.Stop();
-                }
+                viewModel.MettreAJour(secondesEcoulees);
             };
 
             desktop.MainWindow.Closed += (_, _) => minuteurDuJeu.Stop();
