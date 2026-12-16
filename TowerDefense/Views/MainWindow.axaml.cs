@@ -12,6 +12,14 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
+    private void SurClicLancerVague(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.LancerVague();
+        }
+    }
+
     private void SurClicCase(object? sender, RoutedEventArgs e)
     {
         if (sender is Button bouton &&
@@ -51,6 +59,14 @@ public partial class MainWindow : Window
         if (DataContext is MainViewModel viewModel)
         {
             viewModel.AmeliorerTourSelectionnee();
+        }
+    }
+
+    private void SurClicChangerCiblage(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.ChangerCiblageTourSelectionnee();
         }
     }
 

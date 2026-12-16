@@ -7,13 +7,18 @@ namespace TowerDefense.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly Partie _partie;
-    private bool _groupeDeTestAjoute;
 
     [ObservableProperty]
     public partial string MessageAction { get; set; } = "Choisis une case constructible.";
 
     [ObservableProperty]
     public partial int VieBase { get; set; }
+
+    [ObservableProperty]
+    public partial bool PeutLancerVague { get; set; }
+
+    [ObservableProperty]
+    public partial string EtatVagues { get; set; } = "";
 
     [ObservableProperty]
     public partial int OrDuJoueur { get; set; }
@@ -27,6 +32,9 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial string DetailsTourChoisie { get; set; } = "";
 
+    [ObservableProperty]
+    public partial string NomDuCiblage { get; set; } = "";
+
     public int PrixConstructionTour => Partie.PrixConstructionTour;
     public int PrixReventeTour => Partie.PrixReventeTour;
     public int PrixAmeliorationTour => Partie.PrixAmeliorationTour;
@@ -34,13 +42,14 @@ public partial class MainViewModel : ViewModelBase
     public List<CaseAffichee> CasesDeLaGrille { get; } = new List<CaseAffichee>();
     public int NombreColonnes { get; }
 
-    public MainViewModel(Carte carteChargee)
+    public MainViewModel(Carte carteChargee, IReadOnlyList<Vague> vaguesChargees)
     {
-        _partie = new Partie(carteChargee, 10);
+        _partie = new Partie(carteChargee, 10, vaguesChargees);
         VieBase = _partie.VieBase;
         OrDuJoueur = _partie.OrDuJoueur;
         NombreColonnes = carteChargee.NombreColonnes;
         PreparerGrille(carteChargee);
+        AfficherEtatVagues();
     }
 
     private void PreparerGrille(Carte carteChargee)
@@ -102,25 +111,6 @@ public partial class MainViewModel : ViewModelBase
 
         OrDuJoueur = _partie.OrDuJoueur;
         ActualiserCasesEtBoutons();
-
-        if (!_groupeDeTestAjoute)
-        {
-            AjouterGroupeDeTest();
-            _groupeDeTestAjoute = true;
-            AfficherEnnemis();
-        }
-    }
-
-    // Pour essayer les dégâts de zone, trois ennemis commencent à 0, 0,4 et 0,8 case du départ.
-    private void AjouterGroupeDeTest()
-    {
-        double[] avancesEnSecondes = { 0.4, 0.0, 0.8 };
-        foreach (double avanceDeDepart in avancesEnSecondes)
-        {
-            Ennemi nouvelEnnemi = new Ennemi(vitesse: 1.0, vieInit: 10);
-            nouvelEnnemi.Avancer(avanceDeDepart);
-            _partie.AjouterEnnemi(nouvelEnnemi);
-        }
     }
 
     // Demande l'amélioration à Partie et affiche le résultat.
@@ -154,6 +144,15 @@ public partial class MainViewModel : ViewModelBase
         MessageAction = "Tour vendue. La case est libre.";
     }
 
+    public void ChangerCiblageTourSelectionnee()
+    {
+        if (_partie.ChangerCiblageTourSelectionnee())
+        {
+            ActualiserCasesEtBoutons();
+            MessageAction = "Ciblage modifié.";
+        }
+    }
+
     // La bordure suit la case choisie. Les boutons dépendent de la présence d'une tour.
     private void ActualiserCasesEtBoutons()
     {
@@ -161,6 +160,7 @@ public partial class MainViewModel : ViewModelBase
         Tour? tourChoisie = _partie.TourSelectionnee;
         UneTourEstSelectionnee = tourChoisie != null;
         UneCaseLibreEstSelectionnee = caseChoisie != null && tourChoisie == null;
+        NomDuCiblage = tourChoisie?.StrategieCiblage.Nom ?? "";
         if (tourChoisie == null)
         {
             DetailsTourChoisie = "";
@@ -189,9 +189,16 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    public void LancerVague()
+    {
+        _partie.LancerVague();
+        AfficherEtatVagues();
+    }
+
     public void MettreAJour(double secondesEcoulees)
     {
-        if (_partie.Ennemis.Count == 0)
+        // Le minuteur continue pendant la vague, même entre deux apparitions.
+        if (!_partie.VagueEnCours)
         {
             return;
         }
@@ -199,20 +206,61 @@ public partial class MainViewModel : ViewModelBase
         _partie.MettreAJour(secondesEcoulees);
         VieBase = _partie.VieBase;
         AfficherEnnemis();
+        AfficherEtatVagues();
+    }
+
+    private void AfficherEtatVagues()
+    {
+        PeutLancerVague = _partie.PeutLancerVague;
+        int numeroDeVague = _partie.NumeroVague;
+        int totalDeVagues = _partie.NombreVagues;
+
+        if (_partie.VieBase <= 0)
+        {
+            EtatVagues = "Défaite. La base est détruite.";
+        }
+        else if (_partie.VagueEnCours)
+        {
+            EtatVagues = $"Vague {numeroDeVague} sur {totalDeVagues} en cours.";
+        }
+        else if (numeroDeVague == totalDeVagues)
+        {
+            EtatVagues = $"Victoire. Les {totalDeVagues} vagues sont terminées.";
+        }
+        else
+        {
+            int prochaineVague = numeroDeVague + 1;
+            EtatVagues = $"Vague {prochaineVague} sur {totalDeVagues} prête à être lancée.";
+        }
     }
 
     private void AfficherEnnemis()
     {
-        List<Case> casesAvecEnnemi = new List<Case>();
-
-        foreach (Ennemi ennemiEnCours in _partie.Ennemis)
-        {
-            casesAvecEnnemi.Add(_partie.ObtenirCaseEnnemi(ennemiEnCours));
-        }
-
         foreach (CaseAffichee caseEnCours in CasesDeLaGrille)
         {
-            caseEnCours.AfficherEnnemi = casesAvecEnnemi.Contains(caseEnCours.CaseDuPlateau);
+            // Une case peut afficher plusieurs types d'ennemis, une fois chacun.
+            string symbolesSurLaCase = "";
+            foreach (Ennemi ennemiEnCours in _partie.Ennemis)
+            {
+                if (_partie.ObtenirCaseEnnemi(ennemiEnCours) != caseEnCours.CaseDuPlateau)
+                {
+                    continue;
+                }
+
+                char symboleEnnemi = ennemiEnCours.Type switch
+                {
+                    TypeEnnemi.Rapide => '»',
+                    TypeEnnemi.Resistant => '■',
+                    _ => '●'
+                };
+                if (!symbolesSurLaCase.Contains(symboleEnnemi))
+                {
+                    symbolesSurLaCase += symboleEnnemi;
+                }
+            }
+
+            caseEnCours.SymbolesEnnemis = symbolesSurLaCase;
+            caseEnCours.AfficherEnnemi = symbolesSurLaCase.Length > 0;
         }
     }
 }

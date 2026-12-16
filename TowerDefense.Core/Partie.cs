@@ -10,6 +10,8 @@ public class Partie
     private readonly List<Ennemi> _ennemis = new List<Ennemi>();
     private readonly List<Case> _trajet;
     private readonly List<Tour> _toursInstallees = new List<Tour>();
+    private readonly Vague[] _vagues;
+    private Vague? _vagueLancee;
     private double _tempsDeJeu;
     private int _vieBase;
     private int _orDuJoueur = 100;
@@ -19,6 +21,10 @@ public class Partie
     public IReadOnlyList<Ennemi> Ennemis => _ennemis;
     public IReadOnlyList<Tour> ToursInstallees => _toursInstallees;
     public Case? CaseSelectionnee { get; private set; }
+    public int NumeroVague { get; private set; }
+    public int NombreVagues => _vagues.Length;
+    public bool VagueEnCours => _vagueLancee != null;
+    public bool PeutLancerVague => !VagueEnCours && NumeroVague < NombreVagues && _vieBase > 0;
 
     // La tour sélectionnée est celle qui occupe la case choisie, si elle existe.
     public Tour? TourSelectionnee
@@ -35,16 +41,29 @@ public class Partie
         }
     }
 
-    public Partie(Carte carte, int vieBase)
+    public Partie(Carte carte, int vieBase, IReadOnlyList<Vague>? vaguesConfigurees = null)
     {
         _carte = carte;
         _trajet = carte.ConstruireTrajet();
         _vieBase = vieBase;
+        _vagues = vaguesConfigurees?.ToArray() ?? Array.Empty<Vague>();
     }
 
     public void AjouterEnnemi(Ennemi ennemi)
     {
         _ennemis.Add(ennemi);
+    }
+
+    // NumeroVague compte les vagues déjà lancées. La prochaine se trouve à cet indice.
+    public void LancerVague()
+    {
+        if (!PeutLancerVague)
+        {
+            return;
+        }
+
+        _vagueLancee = _vagues[NumeroVague].CreerVagueNeuve();
+        NumeroVague++;
     }
 
     // Vérifie si le joueur peut construire ici et renvoie le résultat de la tentative.
@@ -157,13 +176,54 @@ public class Partie
         return true;
     }
 
-    // À chaque appel du minuteur, les ennemis avancent, les tours tirent et les ennemis éliminés sont retirés.
+    // Le bouton alterne entre les deux règles pour la tour choisie.
+    public bool ChangerCiblageTourSelectionnee()
+    {
+        Tour? tourChoisie = TourSelectionnee;
+        if (tourChoisie == null)
+        {
+            return false;
+        }
+
+        if (tourChoisie.StrategieCiblage is CiblagePlusAvance)
+        {
+            tourChoisie.StrategieCiblage = new CiblageMoinsDeVie();
+        }
+        else
+        {
+            tourChoisie.StrategieCiblage = new CiblagePlusAvance();
+        }
+
+        return true;
+    }
+
+    // Les ennemis déjà présents avancent avant que les nouveaux apparaissent au départ.
     public void MettreAJour(double secondesEcoulees)
     {
+        if (_vieBase <= 0)
+        {
+            return;
+        }
+
         _tempsDeJeu += secondesEcoulees;
         FaireAvancerLesEnnemis(secondesEcoulees);
+
+        if (_vieBase == 0)
+        {
+            _vagueLancee = null;
+            return;
+        }
+
+        Vague? vagueActuelle = _vagueLancee;
+        vagueActuelle?.FaireApparaitreEnnemis(secondesEcoulees, _ennemis);
         FaireTirerLesTours();
         _ennemis.RemoveAll(ennemi => ennemi.VieActuel == 0);
+
+        // Une liste vide entre deux apparitions ne suffit pas pour terminer la vague.
+        if (vagueActuelle != null && vagueActuelle.TousLesEnnemisSontApparus && _ennemis.Count == 0)
+        {
+            _vagueLancee = null;
+        }
     }
 
     private void FaireAvancerLesEnnemis(double secondesEcoulees)
@@ -187,17 +247,34 @@ public class Partie
     {
         foreach (Tour tour in _toursInstallees)
         {
-            foreach (Ennemi ennemi in _ennemis)
+            Ennemi? cibleRetenue = ChoisirCiblePour(tour);
+            if (cibleRetenue != null)
             {
-                var positionCible = ObtenirPositionEnnemi(ennemi);
-
-                if (tour.EssayerTirer(ennemi, positionCible, _tempsDeJeu, _ennemis))
-                {
-                    // La tour a tiré. On peut passer à la tour suivante.
-                    break;
-                }
+                var positionCible = ObtenirPositionEnnemi(cibleRetenue);
+                tour.EssayerTirer(cibleRetenue, positionCible, _tempsDeJeu, _ennemis);
             }
         }
+    }
+
+    // Parmi les ennemis en vie et à portée, la stratégie décide lequel passer en priorité.
+    private Ennemi? ChoisirCiblePour(Tour tour)
+    {
+        Ennemi? cibleRetenue = null;
+        foreach (Ennemi ennemiExamine in _ennemis)
+        {
+            var positionEnnemi = ObtenirPositionEnnemi(ennemiExamine);
+            if (ennemiExamine.VieActuel <= 0 || !tour.EstAPortee(positionEnnemi.Ligne, positionEnnemi.Colonne))
+            {
+                continue;
+            }
+
+            if (cibleRetenue == null || tour.StrategieCiblage.EstPrioritaire(ennemiExamine, cibleRetenue))
+            {
+                cibleRetenue = ennemiExamine;
+            }
+        }
+
+        return cibleRetenue;
     }
 
     public bool EnnemiAtteintBase(Ennemi ennemi)

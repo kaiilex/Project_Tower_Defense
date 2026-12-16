@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using TowerDefense.ViewModels;
 using TowerDefense.Views;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using TowerDefense.Core;
 using Avalonia.Threading;
@@ -25,7 +26,10 @@ public partial class App : Application
         {
             string cheminCarte = Path.Combine(AppContext.BaseDirectory, "carte.txt");
             Carte carteChargee = Carte.ChargerDepuisFichier(cheminCarte);
-            MainViewModel viewModel = new MainViewModel(carteChargee);
+
+            string cheminVagues = Path.Combine(AppContext.BaseDirectory, "vagues.txt");
+            List<Vague> vaguesChargees = Vague.ChargerDepuisFichier(cheminVagues);
+            MainViewModel viewModel = new MainViewModel(carteChargee, vaguesChargees);
 
             desktop.MainWindow = new MainWindow
             {

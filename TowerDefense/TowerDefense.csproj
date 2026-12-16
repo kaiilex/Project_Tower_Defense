@@ -26,5 +26,6 @@
   <ItemGroup>
     <ProjectReference Include="..\TowerDefense.Core\TowerDefense.Core.csproj" />
     <None Include="..\carte.txt" Link="carte.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\vagues.txt" Link="vagues.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
