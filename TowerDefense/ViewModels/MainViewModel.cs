@@ -10,7 +10,7 @@ public partial class MainViewModel : ViewModelBase
     private bool _premierEnnemiAjoute;
 
     [ObservableProperty]
-    public partial string MessageConstruction { get; set; } = "Clique sur une case constructible pour poser une tour.";
+    public partial string MessageAction { get; set; } = "Clique sur une case constructible pour poser une tour.";
 
     [ObservableProperty]
     public partial int VieBase { get; set; }
@@ -18,7 +18,11 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial int OrDuJoueur { get; set; }
 
+    [ObservableProperty]
+    public partial bool PeutRevendreTour { get; set; }
+
     public int PrixTourSimple => Partie.PrixTourSimple;
+    public int PrixReventeTourSimple => Partie.PrixReventeTourSimple;
 
     public List<CaseAffichee> CasesAffichees { get; } = new List<CaseAffichee>();
     public int NombreColonnes { get; }
@@ -44,12 +48,27 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    // Demande la construction à Partie, puis met à jour ce que le joueur voit.
-    public void ConstruireTourSurCase(CaseAffichee caseCliquee)
+    // Un clic sélectionne la tour présente ou tente d'en construire une si la case est libre.
+    public void CliquerSurCase(CaseAffichee caseCliquee)
+    {
+        _partie.SelectionnerTour(caseCliquee.CaseDuPlateau);
+        if (_partie.TourSelectionnee != null)
+        {
+            MessageAction = "Tour sélectionnée.";
+        }
+        else
+        {
+            ConstruireTourSurCase(caseCliquee);
+        }
+
+        AfficherTours();
+    }
+
+    private void ConstruireTourSurCase(CaseAffichee caseCliquee)
     {
         (int ligne, int colonne) = caseCliquee.CaseDuPlateau.Position;
         ResultatConstruction resultat = _partie.EssayerConstruireTour(ligne, colonne);
-        MessageConstruction = resultat switch
+        MessageAction = resultat switch
         {
             ResultatConstruction.Reussie => "Tour construite.",
             ResultatConstruction.CaseOccupee => "Cette case est déjà occupée.",
@@ -62,7 +81,6 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        caseCliquee.AfficherTour = true;
         OrDuJoueur = _partie.OrDuJoueur;
 
         if (!_premierEnnemiAjoute)
@@ -70,6 +88,32 @@ public partial class MainViewModel : ViewModelBase
             _partie.AjouterEnnemi(new Ennemi(1.0, 10));
             _premierEnnemiAjoute = true;
             AfficherEnnemis();
+        }
+    }
+
+    public void RevendreTourSelectionnee()
+    {
+        if (!_partie.RevendreTourSelectionnee())
+        {
+            return;
+        }
+
+        OrDuJoueur = _partie.OrDuJoueur;
+        AfficherTours();
+        MessageAction = "Tour vendue. La case est libre.";
+    }
+
+    // Met à jour les triangles, la bordure de sélection et le bouton de revente.
+    private void AfficherTours()
+    {
+        Tour? tourSelectionnee = _partie.TourSelectionnee;
+        PeutRevendreTour = tourSelectionnee != null;
+
+        foreach (CaseAffichee caseAffichee in CasesAffichees)
+        {
+            Tour? tour = _partie.TrouverTourSurCase(caseAffichee.CaseDuPlateau);
+            caseAffichee.AfficherTour = tour != null;
+            caseAffichee.EstSelectionnee = tour != null && tour == tourSelectionnee;
         }
     }
 

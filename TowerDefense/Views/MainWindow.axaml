@@ -9,13 +9,26 @@
         Icon="/Assets/avalonia-logo.ico"
         Title="TowerDefense">
 
+    <Window.Styles>
+        <Style Selector="Button.case">
+            <Setter Property="BorderBrush" Value="Gray" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Button.case.selectionnee">
+            <Setter Property="BorderBrush" Value="DodgerBlue" />
+        </Style>
+    </Window.Styles>
+
     <StackPanel Margin="16" Spacing="10">
         <TextBlock Text="{Binding VieBase, StringFormat='Vie de la base : {0} PV'}" />
         <StackPanel Orientation="Horizontal" Spacing="16">
             <TextBlock Text="{Binding OrDuJoueur, StringFormat='Or : {0} pièces'}" />
             <TextBlock Text="{Binding PrixTourSimple, StringFormat='Tour simple : {0} pièces'}" />
         </StackPanel>
-        <TextBlock Text="{Binding MessageConstruction}" />
+        <TextBlock Text="{Binding MessageAction}" />
+        <Button Click="SurClicRevendre" IsEnabled="{Binding PeutRevendreTour}">
+            <TextBlock Text="{Binding PrixReventeTourSimple, StringFormat='Revendre pour {0} pièces'}" />
+        </Button>
 
         <ItemsControl ItemsSource="{Binding CasesAffichees}">
             <ItemsControl.ItemsPanel>
@@ -27,10 +40,10 @@
 
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:CaseAffichee">
-                    <Button Click="SurClicCase" Margin="2" Padding="6" MinHeight="44"
+                    <Button Click="SurClicCase" Classes="case" Classes.selectionnee="{Binding EstSelectionnee}"
+                            Margin="2" Padding="6" MinHeight="44"
                             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                            BorderBrush="Gray" BorderThickness="1">
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                             <TextBlock Text="{Binding TypeDeCase}" HorizontalAlignment="Center" />
                             <TextBlock Text="●" Foreground="OrangeRed"

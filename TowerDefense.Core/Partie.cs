@@ -3,6 +3,7 @@ namespace TowerDefense.Core;
 public class Partie
 {
     public const int PrixTourSimple = 25;
+    public const int PrixReventeTourSimple = 12;
 
     private readonly Carte _carte;
     private readonly List<Ennemi> _ennemis = new List<Ennemi>();
@@ -16,6 +17,7 @@ public class Partie
     public int OrDuJoueur => _orDuJoueur;
     public IReadOnlyList<Ennemi> Ennemis => _ennemis;
     public IReadOnlyList<Tour> ToursInstallees => _toursInstallees;
+    public Tour? TourSelectionnee { get; private set; }
 
     public Partie(Carte carte, int vieBase)
     {
@@ -44,12 +46,9 @@ public class Partie
             return ResultatConstruction.EmplacementInvalide;
         }
 
-        foreach (Tour tour in _toursInstallees)
+        if (TrouverTourSurCase(emplacement) != null)
         {
-            if (tour.CaseOccupee == emplacement)
-            {
-                return ResultatConstruction.CaseOccupee;
-            }
+            return ResultatConstruction.CaseOccupee;
         }
 
         if (_orDuJoueur < PrixTourSimple)
@@ -62,6 +61,41 @@ public class Partie
         _toursInstallees.Add(nouvelleTour);
         _orDuJoueur -= PrixTourSimple;
         return ResultatConstruction.Reussie;
+    }
+
+    // Renvoie la tour qui occupe cette case, ou null si la case est libre.
+    public Tour? TrouverTourSurCase(Case emplacement)
+    {
+        foreach (Tour tour in _toursInstallees)
+        {
+            if (tour.CaseOccupee == emplacement)
+            {
+                return tour;
+            }
+        }
+
+        return null;
+    }
+
+    // Un clic ailleurs efface la sélection si aucune tour n'occupe la case cliquée.
+    public void SelectionnerTour(Case emplacement)
+    {
+        TourSelectionnee = TrouverTourSurCase(emplacement);
+    }
+
+    // Retire la tour choisie de la liste et crédite l'or seulement après son retrait.
+    public bool RevendreTourSelectionnee()
+    {
+        Tour? tourAVendre = TourSelectionnee;
+        if (tourAVendre == null)
+        {
+            return false;
+        }
+
+        _toursInstallees.Remove(tourAVendre);
+        TourSelectionnee = null;
+        _orDuJoueur += PrixReventeTourSimple;
+        return true;
     }
 
     // À chaque appel du minuteur, les ennemis avancent, les tours tirent et les ennemis éliminés sont retirés.

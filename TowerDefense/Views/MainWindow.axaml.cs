@@ -17,7 +17,15 @@ public partial class MainWindow : Window
             bouton.DataContext is CaseAffichee caseCliquee &&
             DataContext is MainViewModel viewModel)
         {
-            viewModel.ConstruireTourSurCase(caseCliquee);
+            viewModel.CliquerSurCase(caseCliquee);
+        }
+    }
+
+    private void SurClicRevendre(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.RevendreTourSelectionnee();
         }
     }
 }
