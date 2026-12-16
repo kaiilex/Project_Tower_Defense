@@ -14,6 +14,8 @@ public partial class CaseAffichee : ViewModelBase
     [ObservableProperty]
     public partial bool AfficherTour { get; set; }
     [ObservableProperty]
+    public partial string SymboleTour { get; set; } = "";
+    [ObservableProperty]
     public partial bool EstSelectionnee { get; set; }
 
     public CaseAffichee(Case caseAMontrer)

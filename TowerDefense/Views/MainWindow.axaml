@@ -21,14 +21,26 @@
 
     <StackPanel Margin="16" Spacing="10">
         <TextBlock Text="{Binding VieBase, StringFormat='Vie de la base : {0} PV'}" />
-        <StackPanel Orientation="Horizontal" Spacing="16">
-            <TextBlock Text="{Binding OrDuJoueur, StringFormat='Or : {0} pièces'}" />
-            <TextBlock Text="{Binding PrixTourSimple, StringFormat='Tour simple : {0} pièces'}" />
-        </StackPanel>
+        <TextBlock Text="{Binding OrDuJoueur, StringFormat='Or : {0} pièces'}" />
         <TextBlock Text="{Binding MessageAction}" />
-        <Button Click="SurClicRevendre" IsEnabled="{Binding PeutRevendreTour}">
-            <TextBlock Text="{Binding PrixReventeTourSimple, StringFormat='Revendre pour {0} pièces'}" />
-        </Button>
+        <TextBlock Text="{Binding DetailsTourChoisie}" IsVisible="{Binding UneTourEstSelectionnee}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Click="SurClicConstruireSimple" IsVisible="{Binding UneCaseLibreEstSelectionnee}">
+                <TextBlock Text="{Binding PrixConstructionTour, StringFormat='Tour simple · {0} pièces'}" />
+            </Button>
+            <Button Click="SurClicConstruireExplosive" IsVisible="{Binding UneCaseLibreEstSelectionnee}">
+                <TextBlock Text="{Binding PrixConstructionTour, StringFormat='Tour explosive · {0} pièces'}" />
+            </Button>
+            <Button Click="SurClicConstruireRalentissante" IsVisible="{Binding UneCaseLibreEstSelectionnee}">
+                <TextBlock Text="{Binding PrixConstructionTour, StringFormat='Tour ralentissante · {0} pièces'}" />
+            </Button>
+            <Button Click="SurClicAmeliorer" IsVisible="{Binding UneTourEstSelectionnee}">
+                <TextBlock Text="{Binding PrixAmeliorationTour, StringFormat='Améliorer pour {0} pièces'}" />
+            </Button>
+            <Button Click="SurClicRevendre" IsVisible="{Binding UneTourEstSelectionnee}">
+                <TextBlock Text="{Binding PrixReventeTour, StringFormat='Revendre pour {0} pièces'}" />
+            </Button>
+        </StackPanel>
 
         <ItemsControl ItemsSource="{Binding CasesDeLaGrille}">
             <ItemsControl.ItemsPanel>
@@ -49,7 +61,7 @@
                             <TextBlock Text="●" Foreground="OrangeRed"
                                        HorizontalAlignment="Center"
                                        IsVisible="{Binding AfficherEnnemi}" />
-                            <TextBlock Text="▲" Foreground="DodgerBlue"
+                            <TextBlock Text="{Binding SymboleTour}" Foreground="DodgerBlue"
                                        HorizontalAlignment="Center"
                                        IsVisible="{Binding AfficherTour}" />
                         </StackPanel>

@@ -7,10 +7,10 @@ namespace TowerDefense.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly Partie _partie;
-    private bool _premierEnnemiAjoute;
+    private bool _groupeDeTestAjoute;
 
     [ObservableProperty]
-    public partial string MessageAction { get; set; } = "Clique sur une case constructible pour poser une tour.";
+    public partial string MessageAction { get; set; } = "Choisis une case constructible.";
 
     [ObservableProperty]
     public partial int VieBase { get; set; }
@@ -19,10 +19,17 @@ public partial class MainViewModel : ViewModelBase
     public partial int OrDuJoueur { get; set; }
 
     [ObservableProperty]
-    public partial bool PeutRevendreTour { get; set; }
+    public partial bool UneTourEstSelectionnee { get; set; }
 
-    public int PrixTourSimple => Partie.PrixTourSimple;
-    public int PrixReventeTourSimple => Partie.PrixReventeTourSimple;
+    [ObservableProperty]
+    public partial bool UneCaseLibreEstSelectionnee { get; set; }
+
+    [ObservableProperty]
+    public partial string DetailsTourChoisie { get; set; } = "";
+
+    public int PrixConstructionTour => Partie.PrixConstructionTour;
+    public int PrixReventeTour => Partie.PrixReventeTour;
+    public int PrixAmeliorationTour => Partie.PrixAmeliorationTour;
 
     public List<CaseAffichee> CasesDeLaGrille { get; } = new List<CaseAffichee>();
     public int NombreColonnes { get; }
@@ -48,26 +55,38 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    // Un clic sélectionne la tour présente ou tente d'en construire une si la case est libre.
+    // Un clic sur la grille choisit une case et indique les actions disponibles.
     public void CliquerSurCase(CaseAffichee caseCliquee)
     {
-        _partie.SelectionnerTour(caseCliquee.CaseDuPlateau);
-        if (_partie.TourSelectionnee != null)
+        (int ligne, int colonne) = caseCliquee.CaseDuPlateau.Position;
+        _partie.SelectionnerCase(ligne, colonne);
+        ActualiserCasesEtBoutons();
+
+        if (UneTourEstSelectionnee)
         {
             MessageAction = "Tour sélectionnée.";
         }
+        else if (UneCaseLibreEstSelectionnee)
+        {
+            MessageAction = "Case libre sélectionnée. Choisis la tour à construire.";
+        }
         else
         {
-            ConstruireTourSurCase(caseCliquee);
+            MessageAction = "Choisis une case constructible.";
         }
-
-        AfficherTours();
     }
 
-    private void ConstruireTourSurCase(CaseAffichee caseCliquee)
+    // Le bouton de construction indique aussi le type de tour choisi par le joueur.
+    public void ConstruireTourSurCaseChoisie(TypeTour typeChoisi)
     {
-        (int ligne, int colonne) = caseCliquee.CaseDuPlateau.Position;
-        ResultatConstruction resultat = _partie.EssayerConstruireTour(ligne, colonne);
+        Case? caseChoisie = _partie.CaseSelectionnee;
+        if (caseChoisie == null)
+        {
+            return;
+        }
+
+        (int ligne, int colonne) = caseChoisie.Position;
+        ResultatConstruction resultat = _partie.EssayerConstruireTour(ligne, colonne, typeChoisi);
         MessageAction = resultat switch
         {
             ResultatConstruction.Reussie => "Tour construite.",
@@ -82,12 +101,44 @@ public partial class MainViewModel : ViewModelBase
         }
 
         OrDuJoueur = _partie.OrDuJoueur;
+        ActualiserCasesEtBoutons();
 
-        if (!_premierEnnemiAjoute)
+        if (!_groupeDeTestAjoute)
         {
-            _partie.AjouterEnnemi(new Ennemi(1.0, 10));
-            _premierEnnemiAjoute = true;
+            AjouterGroupeDeTest();
+            _groupeDeTestAjoute = true;
             AfficherEnnemis();
+        }
+    }
+
+    // Pour essayer les dégâts de zone, trois ennemis commencent à 0, 0,4 et 0,8 case du départ.
+    private void AjouterGroupeDeTest()
+    {
+        double[] avancesEnSecondes = { 0.4, 0.0, 0.8 };
+        foreach (double avanceDeDepart in avancesEnSecondes)
+        {
+            Ennemi nouvelEnnemi = new Ennemi(vitesse: 1.0, vieInit: 10);
+            nouvelEnnemi.Avancer(avanceDeDepart);
+            _partie.AjouterEnnemi(nouvelEnnemi);
+        }
+    }
+
+    // Demande l'amélioration à Partie et affiche le résultat.
+    public void AmeliorerTourSelectionnee()
+    {
+        ResultatAmelioration resultat = _partie.AmeliorerTourSelectionnee();
+        MessageAction = resultat switch
+        {
+            ResultatAmelioration.Reussie => "Tour améliorée.",
+            ResultatAmelioration.NiveauMaximumAtteint => "Amélioration impossible, tour déjà au niveau max.",
+            ResultatAmelioration.OrInsuffisant => $"Il faut plus de {PrixAmeliorationTour} pièces pour améliorer la tour.",
+            _ => "Sélectionne une tour à améliorer."
+        };
+
+        if (resultat == ResultatAmelioration.Reussie)
+        {
+            OrDuJoueur = _partie.OrDuJoueur;
+            ActualiserCasesEtBoutons();
         }
     }
 
@@ -99,21 +150,42 @@ public partial class MainViewModel : ViewModelBase
         }
 
         OrDuJoueur = _partie.OrDuJoueur;
-        AfficherTours();
+        ActualiserCasesEtBoutons();
         MessageAction = "Tour vendue. La case est libre.";
     }
 
-    // Met à jour les triangles, la bordure de sélection et le bouton de revente.
-    private void AfficherTours()
+    // La bordure suit la case choisie. Les boutons dépendent de la présence d'une tour.
+    private void ActualiserCasesEtBoutons()
     {
+        Case? caseChoisie = _partie.CaseSelectionnee;
         Tour? tourChoisie = _partie.TourSelectionnee;
-        PeutRevendreTour = tourChoisie != null;
+        UneTourEstSelectionnee = tourChoisie != null;
+        UneCaseLibreEstSelectionnee = caseChoisie != null && tourChoisie == null;
+        if (tourChoisie == null)
+        {
+            DetailsTourChoisie = "";
+        }
+        else if (tourChoisie is TourRalentissante tourQuiRalentit)
+        {
+            DetailsTourChoisie = $"{tourQuiRalentit.Nom} · Niveau {tourQuiRalentit.Niveau} · Vitesse divisée par deux pendant {tourQuiRalentit.DureeRalentissement:0.#} s";
+        }
+        else
+        {
+            DetailsTourChoisie = $"{tourChoisie.Nom} · Niveau {tourChoisie.Niveau} · {tourChoisie.DegatsParTir} dégâts par tir";
+        }
 
         foreach (CaseAffichee caseEnCours in CasesDeLaGrille)
         {
             Tour? tourSurLaCase = _partie.TrouverTourSurCase(caseEnCours.CaseDuPlateau);
             caseEnCours.AfficherTour = tourSurLaCase != null;
-            caseEnCours.EstSelectionnee = tourSurLaCase != null && tourSurLaCase == tourChoisie;
+            caseEnCours.SymboleTour = tourSurLaCase switch
+            {
+                TourExplosive => "◆",
+                TourRalentissante => "■",
+                null => "",
+                _ => "▲"
+            };
+            caseEnCours.EstSelectionnee = caseEnCours.CaseDuPlateau == caseChoisie;
         }
     }
 

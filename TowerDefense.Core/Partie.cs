@@ -2,8 +2,9 @@ namespace TowerDefense.Core;
 
 public class Partie
 {
-    public const int PrixTourSimple = 25;
-    public const int PrixReventeTourSimple = 12;
+    public const int PrixConstructionTour = 25;
+    public const int PrixReventeTour = 12;
+    public const int PrixAmeliorationTour = 40;
 
     private readonly Carte _carte;
     private readonly List<Ennemi> _ennemis = new List<Ennemi>();
@@ -17,7 +18,22 @@ public class Partie
     public int OrDuJoueur => _orDuJoueur;
     public IReadOnlyList<Ennemi> Ennemis => _ennemis;
     public IReadOnlyList<Tour> ToursInstallees => _toursInstallees;
-    public Tour? TourSelectionnee { get; private set; }
+    public Case? CaseSelectionnee { get; private set; }
+
+    // La tour sélectionnée est celle qui occupe la case choisie, si elle existe.
+    public Tour? TourSelectionnee
+    {
+        get
+        {
+            Case? caseChoisie = CaseSelectionnee;
+            if (caseChoisie == null)
+            {
+                return null;
+            }
+
+            return TrouverTourSurCase(caseChoisie);
+        }
+    }
 
     public Partie(Carte carte, int vieBase)
     {
@@ -32,16 +48,10 @@ public class Partie
     }
 
     // Vérifie si le joueur peut construire ici et renvoie le résultat de la tentative.
-    public ResultatConstruction EssayerConstruireTour(int ligne, int colonne)
+    public ResultatConstruction EssayerConstruireTour(int ligne, int colonne, TypeTour typeChoisi = TypeTour.Simple)
     {
-        if (ligne < 0 || ligne >= _carte.NombreLignes ||
-            colonne < 0 || colonne >= _carte.NombreColonnes)
-        {
-            return ResultatConstruction.EmplacementInvalide;
-        }
-
-        Case emplacement = _carte.ObtenirCase(ligne, colonne);
-        if (emplacement.TypeDeCase != TypeCase.Constructible)
+        Case? emplacement = TrouverCaseConstructible(ligne, colonne);
+        if (emplacement == null)
         {
             return ResultatConstruction.EmplacementInvalide;
         }
@@ -51,15 +61,21 @@ public class Partie
             return ResultatConstruction.CaseOccupee;
         }
 
-        if (_orDuJoueur < PrixTourSimple)
+        if (_orDuJoueur < PrixConstructionTour)
         {
             return ResultatConstruction.OrInsuffisant;
         }
 
         // Toutes les vérifications ont réussi. On ajoute la tour, puis on la paie.
-        Tour nouvelleTour = new Tour(emplacement, portee: 2.0, degats: 5, intervalleEntreTirs: 1.0);
+        Tour nouvelleTour = typeChoisi switch
+        {
+            TypeTour.Simple => new Tour(emplacement, portee: 2.0, degats: 5, intervalleEntreTirs: 1.0),
+            TypeTour.Explosive => new TourExplosive(emplacement),
+            TypeTour.Ralentissante => new TourRalentissante(emplacement),
+            _ => throw new ArgumentOutOfRangeException(nameof(typeChoisi))
+        };
         _toursInstallees.Add(nouvelleTour);
-        _orDuJoueur -= PrixTourSimple;
+        _orDuJoueur -= PrixConstructionTour;
         return ResultatConstruction.Reussie;
     }
 
@@ -77,10 +93,53 @@ public class Partie
         return null;
     }
 
-    // Un clic ailleurs efface la sélection si aucune tour n'occupe la case cliquée.
-    public void SelectionnerTour(Case emplacement)
+    // Mémorise la case du joueur. Sur le chemin ou une case Rien, la sélection est effacée.
+    public void SelectionnerCase(int ligne, int colonne)
     {
-        TourSelectionnee = TrouverTourSurCase(emplacement);
+        CaseSelectionnee = TrouverCaseConstructible(ligne, colonne);
+    }
+
+    // La carte indique où l'on peut construire. La présence d'une tour est vérifiée séparément.
+    private Case? TrouverCaseConstructible(int ligne, int colonne)
+    {
+        if (ligne < 0 || ligne >= _carte.NombreLignes ||
+            colonne < 0 || colonne >= _carte.NombreColonnes)
+        {
+            return null;
+        }
+
+        Case emplacement = _carte.ObtenirCase(ligne, colonne);
+        if (emplacement.TypeDeCase != TypeCase.Constructible)
+        {
+            return null;
+        }
+
+        return emplacement;
+    }
+
+    // Vérifie la sélection, le niveau et le solde avant de modifier la tour et l'or.
+    public ResultatAmelioration AmeliorerTourSelectionnee()
+    {
+        Tour? tourAAmeliorer = TourSelectionnee;
+        if (tourAAmeliorer == null)
+        {
+            return ResultatAmelioration.AucuneTourSelectionnee;
+        }
+
+        if (tourAAmeliorer.Niveau == Tour.NiveauMaximum)
+        {
+            return ResultatAmelioration.NiveauMaximumAtteint;
+        }
+
+        // Il faut strictement plus de 40 pièces pour améliorer la tour.
+        if (_orDuJoueur <= PrixAmeliorationTour)
+        {
+            return ResultatAmelioration.OrInsuffisant;
+        }
+
+        tourAAmeliorer.PasserAuNiveauMaximum();
+        _orDuJoueur -= PrixAmeliorationTour;
+        return ResultatAmelioration.Reussie;
     }
 
     // Retire la tour choisie de la liste et crédite l'or seulement après son retrait.
@@ -93,8 +152,8 @@ public class Partie
         }
 
         _toursInstallees.Remove(tourAVendre);
-        TourSelectionnee = null;
-        _orDuJoueur += PrixReventeTourSimple;
+        CaseSelectionnee = null;
+        _orDuJoueur += PrixReventeTour;
         return true;
     }
 
@@ -132,7 +191,7 @@ public class Partie
             {
                 var positionCible = ObtenirPositionEnnemi(ennemi);
 
-                if (tour.EssayerTirer(ennemi, positionCible, _tempsDeJeu))
+                if (tour.EssayerTirer(ennemi, positionCible, _tempsDeJeu, _ennemis))
                 {
                     // La tour a tiré. On peut passer à la tour suivante.
                     break;
