@@ -30,7 +30,7 @@
             <TextBlock Text="{Binding PrixReventeTourSimple, StringFormat='Revendre pour {0} pièces'}" />
         </Button>
 
-        <ItemsControl ItemsSource="{Binding CasesAffichees}">
+        <ItemsControl ItemsSource="{Binding CasesDeLaGrille}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <UniformGrid x:DataType="vm:MainViewModel"

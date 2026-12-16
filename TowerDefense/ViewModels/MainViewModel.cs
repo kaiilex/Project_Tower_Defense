@@ -24,7 +24,7 @@ public partial class MainViewModel : ViewModelBase
     public int PrixTourSimple => Partie.PrixTourSimple;
     public int PrixReventeTourSimple => Partie.PrixReventeTourSimple;
 
-    public List<CaseAffichee> CasesAffichees { get; } = new List<CaseAffichee>();
+    public List<CaseAffichee> CasesDeLaGrille { get; } = new List<CaseAffichee>();
     public int NombreColonnes { get; }
 
     public MainViewModel(Carte carteChargee)
@@ -43,7 +43,7 @@ public partial class MainViewModel : ViewModelBase
             for (int colonne = 0; colonne < NombreColonnes; colonne++)
             {
                 Case caseDuPlateau = carteChargee.ObtenirCase(ligne, colonne);
-                CasesAffichees.Add(new CaseAffichee(caseDuPlateau));
+                CasesDeLaGrille.Add(new CaseAffichee(caseDuPlateau));
             }
         }
     }
@@ -106,14 +106,14 @@ public partial class MainViewModel : ViewModelBase
     // Met à jour les triangles, la bordure de sélection et le bouton de revente.
     private void AfficherTours()
     {
-        Tour? tourSelectionnee = _partie.TourSelectionnee;
-        PeutRevendreTour = tourSelectionnee != null;
+        Tour? tourChoisie = _partie.TourSelectionnee;
+        PeutRevendreTour = tourChoisie != null;
 
-        foreach (CaseAffichee caseAffichee in CasesAffichees)
+        foreach (CaseAffichee caseEnCours in CasesDeLaGrille)
         {
-            Tour? tour = _partie.TrouverTourSurCase(caseAffichee.CaseDuPlateau);
-            caseAffichee.AfficherTour = tour != null;
-            caseAffichee.EstSelectionnee = tour != null && tour == tourSelectionnee;
+            Tour? tourSurLaCase = _partie.TrouverTourSurCase(caseEnCours.CaseDuPlateau);
+            caseEnCours.AfficherTour = tourSurLaCase != null;
+            caseEnCours.EstSelectionnee = tourSurLaCase != null && tourSurLaCase == tourChoisie;
         }
     }
 
@@ -131,16 +131,16 @@ public partial class MainViewModel : ViewModelBase
 
     private void AfficherEnnemis()
     {
-        List<Case> casesOccupees = new List<Case>();
+        List<Case> casesAvecEnnemi = new List<Case>();
 
-        foreach (Ennemi ennemi in _partie.Ennemis)
+        foreach (Ennemi ennemiEnCours in _partie.Ennemis)
         {
-            casesOccupees.Add(_partie.ObtenirCaseEnnemi(ennemi));
+            casesAvecEnnemi.Add(_partie.ObtenirCaseEnnemi(ennemiEnCours));
         }
 
-        foreach (CaseAffichee caseVisuelle in CasesAffichees)
+        foreach (CaseAffichee caseEnCours in CasesDeLaGrille)
         {
-            caseVisuelle.AfficherEnnemi = casesOccupees.Contains(caseVisuelle.CaseDuPlateau);
+            caseEnCours.AfficherEnnemi = casesAvecEnnemi.Contains(caseEnCours.CaseDuPlateau);
         }
     }
 }
