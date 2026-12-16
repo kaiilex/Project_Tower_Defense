@@ -1,5 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
+using System;
+using System.IO;
 using TowerDefense.Core;
 
 namespace TowerDefense.ViewModels;
@@ -7,6 +9,7 @@ namespace TowerDefense.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly Partie _partie;
+    private readonly Classement _classementLocal;
 
     [ObservableProperty]
     public partial string MessageAction { get; set; } = "Choisis une case constructible.";
@@ -35,6 +38,12 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial string NomDuCiblage { get; set; } = "";
 
+    [ObservableProperty]
+    public partial string TexteMeilleursScores { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool ClassementOuvert { get; set; }
+
     public int PrixConstructionTour => Partie.PrixConstructionTour;
     public int PrixReventeTour => Partie.PrixReventeTour;
     public int PrixAmeliorationTour => Partie.PrixAmeliorationTour;
@@ -42,14 +51,16 @@ public partial class MainViewModel : ViewModelBase
     public List<CaseAffichee> CasesDeLaGrille { get; } = new List<CaseAffichee>();
     public int NombreColonnes { get; }
 
-    public MainViewModel(Carte carteChargee, IReadOnlyList<Vague> vaguesChargees)
+    public MainViewModel(Carte carteChargee, IReadOnlyList<Vague> vaguesChargees, Classement classementLocal)
     {
         _partie = new Partie(carteChargee, 10, vaguesChargees);
+        _classementLocal = classementLocal;
         VieBase = _partie.VieBase;
         OrDuJoueur = _partie.OrDuJoueur;
         NombreColonnes = carteChargee.NombreColonnes;
         PreparerGrille(carteChargee);
         AfficherEtatVagues();
+        AfficherMeilleursScores();
     }
 
     private void PreparerGrille(Carte carteChargee)
@@ -205,8 +216,15 @@ public partial class MainViewModel : ViewModelBase
 
         _partie.MettreAJour(secondesEcoulees);
         VieBase = _partie.VieBase;
+        OrDuJoueur = _partie.OrDuJoueur;
         AfficherEnnemis();
         AfficherEtatVagues();
+
+        // Après la fin de partie, les prochains appels quittent la méthode avant ce bloc.
+        if (_partie.PartieTerminee)
+        {
+            EnregistrerScoreDeFin();
+        }
     }
 
     private void AfficherEtatVagues()
@@ -223,7 +241,7 @@ public partial class MainViewModel : ViewModelBase
         {
             EtatVagues = $"Vague {numeroDeVague} sur {totalDeVagues} en cours.";
         }
-        else if (numeroDeVague == totalDeVagues)
+        else if (_partie.PartieTerminee)
         {
             EtatVagues = $"Victoire. Les {totalDeVagues} vagues sont terminées.";
         }
@@ -231,6 +249,51 @@ public partial class MainViewModel : ViewModelBase
         {
             int prochaineVague = numeroDeVague + 1;
             EtatVagues = $"Vague {prochaineVague} sur {totalDeVagues} prête à être lancée.";
+        }
+    }
+
+    private void EnregistrerScoreDeFin()
+    {
+        Score resultatDeLaPartie = new Score(_partie.VaguesTerminees, _partie.DegatsSubisParLaBase);
+        ClassementOuvert = true;
+
+        try
+        {
+            _classementLocal.Enregistrer(resultatDeLaPartie);
+        }
+        catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException)
+        {
+            TexteMeilleursScores = "Impossible d'enregistrer le résultat de cette partie.";
+            return;
+        }
+
+        AfficherMeilleursScores();
+    }
+
+    private void AfficherMeilleursScores()
+    {
+        try
+        {
+            List<Score> scoresAffiches = _classementLocal.LireMeilleursScores();
+            if (scoresAffiches.Count == 0)
+            {
+                TexteMeilleursScores = "Aucun score enregistré.";
+                return;
+            }
+
+            List<string> lignesDuClassement = new List<string>();
+            for (int indice = 0; indice < scoresAffiches.Count; indice++)
+            {
+                Score resultat = scoresAffiches[indice];
+                string libelleVagues = resultat.VaguesTerminees <= 1 ? "vague terminée" : "vagues terminées";
+                lignesDuClassement.Add($"{indice + 1}. {resultat.VaguesTerminees} {libelleVagues} · {resultat.DegatsSubisParLaBase} PV perdus");
+            }
+
+            TexteMeilleursScores = string.Join(Environment.NewLine, lignesDuClassement);
+        }
+        catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException)
+        {
+            TexteMeilleursScores = "Impossible de lire le classement.";
         }
     }
 

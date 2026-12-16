@@ -5,6 +5,7 @@ public class Partie
     public const int PrixConstructionTour = 25;
     public const int PrixReventeTour = 12;
     public const int PrixAmeliorationTour = 40;
+    public const int RecompenseParEnnemiElimine = 5;
 
     private readonly Carte _carte;
     private readonly List<Ennemi> _ennemis = new List<Ennemi>();
@@ -13,18 +14,22 @@ public class Partie
     private readonly Vague[] _vagues;
     private Vague? _vagueLancee;
     private double _tempsDeJeu;
+    private readonly int _vieBaseInitiale;
     private int _vieBase;
     private int _orDuJoueur = 100;
 
     public int VieBase => _vieBase;
+    public int DegatsSubisParLaBase => _vieBaseInitiale - _vieBase;
     public int OrDuJoueur => _orDuJoueur;
     public IReadOnlyList<Ennemi> Ennemis => _ennemis;
     public IReadOnlyList<Tour> ToursInstallees => _toursInstallees;
     public Case? CaseSelectionnee { get; private set; }
     public int NumeroVague { get; private set; }
+    public int VaguesTerminees { get; private set; }
     public int NombreVagues => _vagues.Length;
     public bool VagueEnCours => _vagueLancee != null;
     public bool PeutLancerVague => !VagueEnCours && NumeroVague < NombreVagues && _vieBase > 0;
+    public bool PartieTerminee => _vieBase <= 0 || (NombreVagues > 0 && VaguesTerminees == NombreVagues);
 
     // La tour sélectionnée est celle qui occupe la case choisie, si elle existe.
     public Tour? TourSelectionnee
@@ -45,6 +50,7 @@ public class Partie
     {
         _carte = carte;
         _trajet = carte.ConstruireTrajet();
+        _vieBaseInitiale = vieBase;
         _vieBase = vieBase;
         _vagues = vaguesConfigurees?.ToArray() ?? Array.Empty<Vague>();
     }
@@ -217,11 +223,15 @@ public class Partie
         Vague? vagueActuelle = _vagueLancee;
         vagueActuelle?.FaireApparaitreEnnemis(secondesEcoulees, _ennemis);
         FaireTirerLesTours();
-        _ennemis.RemoveAll(ennemi => ennemi.VieActuel == 0);
+
+        // RemoveAll renvoie le nombre d'ennemis éliminés retirés de la liste.
+        int nombreEnnemisElimines = _ennemis.RemoveAll(ennemi => ennemi.VieActuel == 0);
+        _orDuJoueur += nombreEnnemisElimines * RecompenseParEnnemiElimine;
 
         // Une liste vide entre deux apparitions ne suffit pas pour terminer la vague.
         if (vagueActuelle != null && vagueActuelle.TousLesEnnemisSontApparus && _ennemis.Count == 0)
         {
+            VaguesTerminees++;
             _vagueLancee = null;
         }
     }

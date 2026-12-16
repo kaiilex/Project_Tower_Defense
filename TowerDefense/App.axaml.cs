@@ -29,7 +29,11 @@ public partial class App : Application
 
             string cheminVagues = Path.Combine(AppContext.BaseDirectory, "vagues.txt");
             List<Vague> vaguesChargees = Vague.ChargerDepuisFichier(cheminVagues);
-            MainViewModel viewModel = new MainViewModel(carteChargee, vaguesChargees);
+
+            string dossierDonnees = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string cheminScores = Path.Combine(dossierDonnees, "TowerDefenseECAM", "scores.txt");
+            Classement classementLocal = new Classement(cheminScores);
+            MainViewModel viewModel = new MainViewModel(carteChargee, vaguesChargees, classementLocal);
 
             desktop.MainWindow = new MainWindow
             {

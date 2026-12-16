@@ -19,65 +19,70 @@
         </Style>
     </Window.Styles>
 
-    <StackPanel Margin="16" Spacing="10">
-        <TextBlock Text="{Binding VieBase, StringFormat='Vie de la base : {0} PV'}" />
-        <TextBlock Text="{Binding OrDuJoueur, StringFormat='Or : {0} pièces'}" />
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Lancer la vague" Click="SurClicLancerVague" IsEnabled="{Binding PeutLancerVague}" />
-            <TextBlock Text="{Binding EtatVagues}" VerticalAlignment="Center" />
-        </StackPanel>
-        <TextBlock Text="{Binding MessageAction}" />
-        <TextBlock Text="{Binding DetailsTourChoisie}" IsVisible="{Binding UneTourEstSelectionnee}" />
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Click="SurClicConstruireSimple" IsVisible="{Binding UneCaseLibreEstSelectionnee}">
-                <TextBlock Text="{Binding PrixConstructionTour, StringFormat='Tour simple · {0} pièces'}" />
-            </Button>
-            <Button Click="SurClicConstruireExplosive" IsVisible="{Binding UneCaseLibreEstSelectionnee}">
-                <TextBlock Text="{Binding PrixConstructionTour, StringFormat='Tour explosive · {0} pièces'}" />
-            </Button>
-            <Button Click="SurClicConstruireRalentissante" IsVisible="{Binding UneCaseLibreEstSelectionnee}">
-                <TextBlock Text="{Binding PrixConstructionTour, StringFormat='Tour ralentissante · {0} pièces'}" />
-            </Button>
-            <Button Click="SurClicAmeliorer" IsVisible="{Binding UneTourEstSelectionnee}">
-                <TextBlock Text="{Binding PrixAmeliorationTour, StringFormat='Améliorer pour {0} pièces'}" />
-            </Button>
-            <Button Click="SurClicRevendre" IsVisible="{Binding UneTourEstSelectionnee}">
-                <TextBlock Text="{Binding PrixReventeTour, StringFormat='Revendre pour {0} pièces'}" />
-            </Button>
-            <Button Click="SurClicChangerCiblage" IsVisible="{Binding UneTourEstSelectionnee}"
-                    ToolTip.Tip="Clique pour changer la priorité de cette tour.">
-                <TextBlock Text="{Binding NomDuCiblage, StringFormat='Ciblage · {0}'}" />
-            </Button>
-        </StackPanel>
+    <ScrollViewer>
+        <StackPanel Margin="16" Spacing="10">
+            <TextBlock Text="{Binding VieBase, StringFormat='Vie de la base : {0} PV'}" />
+            <TextBlock Text="{Binding OrDuJoueur, StringFormat='Or : {0} pièces'}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Lancer la vague" Click="SurClicLancerVague" IsEnabled="{Binding PeutLancerVague}" />
+                <TextBlock Text="{Binding EtatVagues}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="{Binding MessageAction}" />
+            <TextBlock Text="{Binding DetailsTourChoisie}" IsVisible="{Binding UneTourEstSelectionnee}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Click="SurClicConstruireSimple" IsVisible="{Binding UneCaseLibreEstSelectionnee}">
+                    <TextBlock Text="{Binding PrixConstructionTour, StringFormat='Tour simple · {0} pièces'}" />
+                </Button>
+                <Button Click="SurClicConstruireExplosive" IsVisible="{Binding UneCaseLibreEstSelectionnee}">
+                    <TextBlock Text="{Binding PrixConstructionTour, StringFormat='Tour explosive · {0} pièces'}" />
+                </Button>
+                <Button Click="SurClicConstruireRalentissante" IsVisible="{Binding UneCaseLibreEstSelectionnee}">
+                    <TextBlock Text="{Binding PrixConstructionTour, StringFormat='Tour ralentissante · {0} pièces'}" />
+                </Button>
+                <Button Click="SurClicAmeliorer" IsVisible="{Binding UneTourEstSelectionnee}">
+                    <TextBlock Text="{Binding PrixAmeliorationTour, StringFormat='Améliorer pour {0} pièces'}" />
+                </Button>
+                <Button Click="SurClicRevendre" IsVisible="{Binding UneTourEstSelectionnee}">
+                    <TextBlock Text="{Binding PrixReventeTour, StringFormat='Revendre pour {0} pièces'}" />
+                </Button>
+                <Button Click="SurClicChangerCiblage" IsVisible="{Binding UneTourEstSelectionnee}"
+                        ToolTip.Tip="Clique pour changer la priorité de cette tour.">
+                    <TextBlock Text="{Binding NomDuCiblage, StringFormat='Ciblage · {0}'}" />
+                </Button>
+            </StackPanel>
 
-        <ItemsControl ItemsSource="{Binding CasesDeLaGrille}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <UniformGrid x:DataType="vm:MainViewModel"
-                                 Columns="{Binding NombreColonnes}" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+            <ItemsControl ItemsSource="{Binding CasesDeLaGrille}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid x:DataType="vm:MainViewModel"
+                                     Columns="{Binding NombreColonnes}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
 
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:CaseAffichee">
-                    <Button Click="SurClicCase" Classes="case" Classes.selectionnee="{Binding EstSelectionnee}"
-                            Margin="2" Padding="6" MinHeight="44"
-                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TypeDeCase}" HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding SymbolesEnnemis}" Foreground="OrangeRed"
-                                       HorizontalAlignment="Center"
-                                       IsVisible="{Binding AfficherEnnemi}" />
-                            <TextBlock Text="{Binding SymboleTour}" Foreground="DodgerBlue"
-                                       HorizontalAlignment="Center"
-                                       IsVisible="{Binding AfficherTour}" />
-                        </StackPanel>
-                    </Button>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock Text="Ennemis   ● Normal   » Rapide   ■ Résistant" Foreground="OrangeRed" />
-    </StackPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CaseAffichee">
+                        <Button Click="SurClicCase" Classes="case" Classes.selectionnee="{Binding EstSelectionnee}"
+                                Margin="2" Padding="6" MinHeight="44"
+                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TypeDeCase}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding SymbolesEnnemis}" Foreground="OrangeRed"
+                                           HorizontalAlignment="Center"
+                                           IsVisible="{Binding AfficherEnnemi}" />
+                                <TextBlock Text="{Binding SymboleTour}" Foreground="DodgerBlue"
+                                           HorizontalAlignment="Center"
+                                           IsVisible="{Binding AfficherTour}" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Ennemis   ● Normal   » Rapide   ■ Résistant" Foreground="OrangeRed" />
+            <Expander Header="Meilleurs scores" IsExpanded="{Binding ClassementOuvert, Mode=TwoWay}">
+                <TextBlock Text="{Binding TexteMeilleursScores}" TextWrapping="Wrap" />
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
 
 </Window>
