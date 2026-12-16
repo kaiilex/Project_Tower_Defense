@@ -5,6 +5,10 @@ namespace TowerDefense.Core;
 public class Carte 
 {
     private Case[,] _cases;
+
+    public int NombreLignes => _cases.GetLength(0);
+    public int NombreColonnes => _cases.GetLength(1);
+
     public Carte (string[] lignesDuTxt)
     {
         if (lignesDuTxt.Length == 0)

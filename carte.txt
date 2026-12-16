@@ -1,3 +1,4 @@
 RCCCCCCR
-D......B
+D.C....B
+R...CCCR
 RCCCCCCR

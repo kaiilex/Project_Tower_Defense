@@ -7,11 +7,13 @@ public class Ennemi
     private double _vitesse;          //_... champ private
     private int _vie;
     private double _progression = 0.0;
+    private int _degatsALaBase;
 
-    public Ennemi(double vitesse, int vieInit)
+    public Ennemi(double vitesse, int vieInit, int degatsALaBase = 3)
     {
         _vitesse=vitesse;
         _vie = vieInit;
+        _degatsALaBase = degatsALaBase;
     }
 
     
@@ -30,7 +32,7 @@ public class Ennemi
         _progression = _progression + _vitesse * secondesEcoulees;
     }
 
-     public int VieActuel
+    public int VieActuel
     {
         get { return _vie;}
     }
@@ -38,5 +40,8 @@ public class Ennemi
     {
         get { return _progression; }
     }
-
+    public int DegatsALaBase
+{
+    get { return _degatsALaBase; }
+}
 }

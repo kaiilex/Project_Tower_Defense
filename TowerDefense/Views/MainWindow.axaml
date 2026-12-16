@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TowerDefense.ViewModels"
+        xmlns:core="using:TowerDefense.Core"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -15,8 +16,31 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+    <StackPanel Margin="16" Spacing="10">
+        <TextBlock Text="{Binding Greeting}" />
+
+        <ItemsControl ItemsSource="{Binding CasesAffichees}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid x:DataType="vm:MainViewModel"
+                                 Columns="{Binding NombreColonnes}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CaseAffichee">
+                    <Border Margin="2" Padding="6" MinHeight="44"
+                            BorderBrush="Gray" BorderThickness="1">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TypeDeCase}" HorizontalAlignment="Center" />
+                            <TextBlock Text="●" Foreground="OrangeRed"
+                                       HorizontalAlignment="Center"
+                                       IsVisible="{Binding AfficherEnnemi}" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
 
 </Window>

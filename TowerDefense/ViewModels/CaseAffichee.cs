@@ -1,0 +1,19 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using TowerDefense.Core;
+
+namespace TowerDefense.ViewModels;
+
+public partial class CaseAffichee : ViewModelBase
+{
+    public Case CaseDuPlateau { get; }
+
+    public TypeCase TypeDeCase => CaseDuPlateau.TypeDeCase;
+
+    [ObservableProperty]
+    public partial bool AfficherEnnemi { get; set; }
+
+    public CaseAffichee(Case caseAMontrer)
+    {
+        CaseDuPlateau = caseAMontrer;
+    }
+}

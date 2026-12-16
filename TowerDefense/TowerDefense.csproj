@@ -22,4 +22,9 @@
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TowerDefense.Core\TowerDefense.Core.csproj" />
+    <None Include="..\carte.txt" Link="carte.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
