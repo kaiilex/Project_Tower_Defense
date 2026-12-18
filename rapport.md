@@ -30,7 +30,7 @@ classDiagram
     Partie "1" o-- "0..*" Ennemi
     Partie "1" o-- "0..*" Tour
     Tour --> Case : occupe
-    Tour <|-- TourExplosive
+    Tour <|-- TourExplosive         #<|-- hérite de
     Tour <|-- TourRalentissante
     Tour --> IStrategieCiblage
     IStrategieCiblage <|.. CiblagePlusAvance

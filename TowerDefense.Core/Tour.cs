@@ -22,8 +22,8 @@ public class Tour
     public Case CaseOccupee => _emplacement;
     public double Portee => _rayonDeTir;
     public int Niveau { get; private set; } = 1;
-    // Le niveau 2 ajoute 3 dégâts aux tours qui en infligent.
-    public virtual int DegatsParTir => _degatsDeBase + 3 * (Niveau - 1);
+    // Le niveau 2 ajoute 5 dégâts aux tours qui en infligent.
+    public virtual int DegatsParTir => _degatsDeBase + 5 * (Niveau - 1);
     public double IntervalleEntreTirs => _secondesEntreTirs;
     public IStrategieCiblage StrategieCiblage { get; internal set; } = new CiblagePlusAvance();
 

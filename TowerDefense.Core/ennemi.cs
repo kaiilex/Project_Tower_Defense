@@ -31,8 +31,8 @@ public class Ennemi
         return typeChoisi switch
         {
             TypeEnnemi.Normal => 1.0,
-            TypeEnnemi.Rapide => 2.0,
-            TypeEnnemi.Resistant => 0.5,
+            TypeEnnemi.Rapide => 2.25,
+            TypeEnnemi.Resistant => 0.65,
             TypeEnnemi.Boss => 0.75,
             _ => throw new ArgumentOutOfRangeException(nameof(typeChoisi))
         };

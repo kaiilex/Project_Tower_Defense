@@ -56,6 +56,12 @@ public class Partie
         _vagues = vaguesConfigurees?.ToArray() ?? Array.Empty<Vague>();
     }
 
+    // On réutilise la configuration, et le constructeur remet les compteurs à leur valeur de départ.
+    public Partie CreerNouvellePartie()
+    {
+        return new Partie(_carte, _vieBaseInitiale, _vagues);
+    }
+
     public void AjouterEnnemi(Ennemi ennemi)
     {
         _ennemis.Add(ennemi);

@@ -8,17 +8,22 @@ namespace TowerDefense.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
-    private readonly Partie _partie;
+    private const int VieBaseDeDepart = 10;
+    private const string MessageDeDebut = "Choisis une case constructible.";
+    private Partie _partie;
     private readonly Classement _classementLocal;
 
     [ObservableProperty]
-    public partial string MessageAction { get; set; } = "Choisis une case constructible.";
+    public partial string MessageAction { get; set; } = MessageDeDebut;
 
     [ObservableProperty]
     public partial int VieBase { get; set; }
 
     [ObservableProperty]
     public partial bool PeutLancerVague { get; set; }
+
+    [ObservableProperty]
+    public partial bool PeutRelancerPartie { get; set; }
 
     [ObservableProperty]
     public partial string EtatVagues { get; set; } = "";
@@ -53,7 +58,7 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel(Carte carteChargee, IReadOnlyList<Vague> vaguesChargees, Classement classementLocal)
     {
-        _partie = new Partie(carteChargee, 10, vaguesChargees);
+        _partie = new Partie(carteChargee, VieBaseDeDepart, vaguesChargees);
         _classementLocal = classementLocal;
         VieBase = _partie.VieBase;
         OrDuJoueur = _partie.OrDuJoueur;
@@ -206,6 +211,25 @@ public partial class MainViewModel : ViewModelBase
         AfficherEtatVagues();
     }
 
+    public void RelancerPartie()
+    {
+        if (!_partie.PartieTerminee)
+        {
+            return;
+        }
+
+        _partie = _partie.CreerNouvellePartie();
+        VieBase = _partie.VieBase;
+        OrDuJoueur = _partie.OrDuJoueur;
+        MessageAction = MessageDeDebut;
+        ClassementOuvert = false;
+
+        ActualiserCasesEtBoutons();
+        AfficherEnnemis();
+        AfficherEtatVagues();
+        AfficherMeilleursScores();
+    }
+
     public void MettreAJour(double secondesEcoulees)
     {
         // Le minuteur continue pendant la vague, même entre deux apparitions.
@@ -230,6 +254,7 @@ public partial class MainViewModel : ViewModelBase
     private void AfficherEtatVagues()
     {
         PeutLancerVague = _partie.PeutLancerVague;
+        PeutRelancerPartie = _partie.PartieTerminee;
         int numeroDeVague = _partie.NumeroVague;
         int totalDeVagues = _partie.NombreVagues;
 
@@ -302,7 +327,9 @@ public partial class MainViewModel : ViewModelBase
             {
                 Score resultat = scoresAffiches[indice];
                 string libelleVagues = resultat.VaguesTerminees <= 1 ? "vague terminée" : "vagues terminées";
-                lignesDuClassement.Add($"{indice + 1}. {resultat.VaguesTerminees} {libelleVagues} · {resultat.DegatsSubisParLaBase} PV perdus");
+                // Le fichier contient les PV perdus. On calcule les PV restants pour l'affichage.
+                int vieRestanteDeLaBase = Math.Max(0, VieBaseDeDepart - resultat.DegatsSubisParLaBase);
+                lignesDuClassement.Add($"{indice + 1}. {resultat.VaguesTerminees} {libelleVagues} · {vieRestanteDeLaBase} PV restants");
             }
 
             TexteMeilleursScores = string.Join(Environment.NewLine, lignesDuClassement);

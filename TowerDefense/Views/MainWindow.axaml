@@ -24,7 +24,9 @@
             <TextBlock Text="{Binding VieBase, StringFormat='Vie de la base : {0} PV'}" />
             <TextBlock Text="{Binding OrDuJoueur, StringFormat='Or : {0} pièces'}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Lancer la vague" Click="SurClicLancerVague" IsEnabled="{Binding PeutLancerVague}" />
+                <Button Content="Lancer la vague" Click="SurClicLancerVague" IsEnabled="{Binding PeutLancerVague}"
+                        IsVisible="{Binding !PeutRelancerPartie}" />
+                <Button Content="Rejouer" Click="SurClicRejouer" IsVisible="{Binding PeutRelancerPartie}" />
                 <TextBlock Text="{Binding EtatVagues}" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock Text="{Binding MessageAction}" />

@@ -5,7 +5,7 @@ public class TourExplosive : Tour
     private const double DistanceExplosion = 0.5;
 
     public TourExplosive(Case emplacementChoisi)
-        : base(emplacementChoisi, portee: 2.0, degats: 5, intervalleEntreTirs: 2.0)
+        : base(emplacementChoisi, portee: 2.0, degats: 8, intervalleEntreTirs: 2.0)
     {
     }
 

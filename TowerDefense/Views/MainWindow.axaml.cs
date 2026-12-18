@@ -20,6 +20,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SurClicRejouer(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.RelancerPartie();
+        }
+    }
+
     private void SurClicCase(object? sender, RoutedEventArgs e)
     {
         if (sender is Button bouton &&
