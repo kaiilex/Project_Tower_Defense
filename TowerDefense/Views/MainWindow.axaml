@@ -78,7 +78,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Text="Ennemis   ● Normal   » Rapide   ■ Résistant" Foreground="OrangeRed" />
+            <TextBlock Text="Ennemis   ● Normal   » Rapide   ■ Résistant   ★ Boss" Foreground="OrangeRed" />
             <Expander Header="Meilleurs scores" IsExpanded="{Binding ClassementOuvert, Mode=TwoWay}">
                 <TextBlock Text="{Binding TexteMeilleursScores}" TextWrapping="Wrap" />
             </Expander>

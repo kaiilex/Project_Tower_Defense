@@ -4,6 +4,9 @@ namespace TowerDefense.Core;
 
 public class Vague
 {
+    private const int VieDuBoss = 60;
+    private const double DelaiAvantLeBoss = 2.0;
+
     private readonly IReadOnlyList<(double Seconde, int Vie, TypeEnnemi Type)> _apparitions;
     private double _secondesDepuisLeDebut;
     private int _indiceProchaineApparition;
@@ -86,10 +89,19 @@ public class Vague
         };
     }
 
-    // Réutilise la configuration, avec des compteurs propres à chaque lancement.
-    internal Vague CreerVagueNeuve()
+    // Copie les apparitions d'une vague de boss pour garder la configuration du fichier intacte.
+    internal Vague CreerVagueNeuve(bool avecBoss)
     {
-        return new Vague(_apparitions);
+        if (!avecBoss)
+        {
+            return new Vague(_apparitions);
+        }
+
+        List<(double Seconde, int Vie, TypeEnnemi Type)> apparitionsAvecBoss = new List<(double Seconde, int Vie, TypeEnnemi Type)>(_apparitions);
+        double secondeDuDernierEnnemi = _apparitions[_apparitions.Count - 1].Seconde;
+        apparitionsAvecBoss.Add((secondeDuDernierEnnemi + DelaiAvantLeBoss, VieDuBoss, TypeEnnemi.Boss));
+
+        return new Vague(apparitionsAvecBoss);
     }
 
     // Utilise la liste de Partie pour y ajouter les ennemis dont l'heure d'arrivée est passée.

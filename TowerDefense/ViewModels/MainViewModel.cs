@@ -239,7 +239,23 @@ public partial class MainViewModel : ViewModelBase
         }
         else if (_partie.VagueEnCours)
         {
-            EtatVagues = $"Vague {numeroDeVague} sur {totalDeVagues} en cours.";
+            string etatDeLaVague = $"Vague {numeroDeVague} sur {totalDeVagues} en cours.";
+            if (Partie.EstUneVagueDeBoss(numeroDeVague))
+            {
+                string etatDuBoss = " Vague de boss.";
+                foreach (Ennemi ennemiEnCours in _partie.Ennemis)
+                {
+                    if (ennemiEnCours.Type == TypeEnnemi.Boss)
+                    {
+                        etatDuBoss = $" Boss : {ennemiEnCours.VieActuel} PV.";
+                        break;
+                    }
+                }
+
+                etatDeLaVague += etatDuBoss;
+            }
+
+            EtatVagues = etatDeLaVague;
         }
         else if (_partie.PartieTerminee)
         {
@@ -314,6 +330,7 @@ public partial class MainViewModel : ViewModelBase
                 {
                     TypeEnnemi.Rapide => '»',
                     TypeEnnemi.Resistant => '■',
+                    TypeEnnemi.Boss => '★',
                     _ => '●'
                 };
                 if (!symbolesSurLaCase.Contains(symboleEnnemi))

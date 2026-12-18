@@ -19,9 +19,9 @@ public class Ennemi
         _degatsALaBase = degatsALaBase;
     }
 
-    // Le type fixe la vitesse. Les PV sont choisis dans le fichier des vagues.
+    // Le type fixe la vitesse et les dégâts à la base. La vague fixe les PV de départ.
     public Ennemi(TypeEnnemi typeChoisi, int vieInit)
-        : this(ObtenirVitesseDuType(typeChoisi), vieInit)
+        : this(ObtenirVitesseDuType(typeChoisi), vieInit, degatsALaBase: typeChoisi == TypeEnnemi.Boss ? 6 : 3)
     {
         Type = typeChoisi;
     }
@@ -33,6 +33,7 @@ public class Ennemi
             TypeEnnemi.Normal => 1.0,
             TypeEnnemi.Rapide => 2.0,
             TypeEnnemi.Resistant => 0.5,
+            TypeEnnemi.Boss => 0.75,
             _ => throw new ArgumentOutOfRangeException(nameof(typeChoisi))
         };
     }

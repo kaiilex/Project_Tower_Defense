@@ -1,6 +1,9 @@
 # Une ligne représente une vague.
 # Formats seconde:PV et seconde:PV:type. Si le type est absent, l'ennemi est normal.
 # Vitesses en cases par seconde. Normal = 1, rapide = 2, resistant = 0,5.
+# Un boss est ajouté automatiquement en dernier toutes les cinq vagues.
 2:10 4:10 6:10 8:10
 2:15 4:10:rapide 6:20:resistant 8:10:rapide
 2:12:rapide 4:22:resistant 6:15 8:12:rapide
+2:12:rapide 4:24:resistant 6:18 8:12:rapide
+2:15 4:24:resistant 6:12:rapide 8:18

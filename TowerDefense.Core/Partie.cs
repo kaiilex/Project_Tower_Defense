@@ -6,6 +6,7 @@ public class Partie
     public const int PrixReventeTour = 12;
     public const int PrixAmeliorationTour = 40;
     public const int RecompenseParEnnemiElimine = 5;
+    private const int IntervalleEntreBoss = 5;
 
     private readonly Carte _carte;
     private readonly List<Ennemi> _ennemis = new List<Ennemi>();
@@ -68,8 +69,16 @@ public class Partie
             return;
         }
 
-        _vagueLancee = _vagues[NumeroVague].CreerVagueNeuve();
-        NumeroVague++;
+        int prochaineVague = NumeroVague + 1;
+        bool avecBoss = EstUneVagueDeBoss(prochaineVague);
+        _vagueLancee = _vagues[NumeroVague].CreerVagueNeuve(avecBoss);
+        NumeroVague = prochaineVague;
+    }
+
+    // Le reste de la division vaut zéro pour les vagues 5, 10, 15, etc.
+    public static bool EstUneVagueDeBoss(int numeroDeVague)
+    {
+        return numeroDeVague > 0 && numeroDeVague % IntervalleEntreBoss == 0;
     }
 
     // Vérifie si le joueur peut construire ici et renvoie le résultat de la tentative.

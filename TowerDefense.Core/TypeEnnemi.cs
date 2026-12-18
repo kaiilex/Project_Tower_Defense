@@ -4,5 +4,6 @@ public enum TypeEnnemi
 {
     Normal,
     Rapide,
-    Resistant
+    Resistant,
+    Boss
 }
